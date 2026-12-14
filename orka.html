@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orca Buddy 🐋</title>
+  <style>
+    :root {
+      --bg: #cbe6f2;
+      --grid: #afd4e6;
+      --window: #f8fcff;
+      --ink: #12263a;
+      --accent: #1d74a8;
+      --gold: #f5b700;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      font-family: "Courier New", Courier, monospace;
+      color: var(--ink);
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .window {
+      width: 100%;
+      max-width: 425px;
+      background: var(--window);
+      border: 3px solid var(--ink);
+      box-shadow: 7px 7px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .title-bar {
+      background: var(--ink);
+      color: #fff;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .status-pill {
+      background: #2b8cbe;
+      color: #fff;
+      padding: 2px 8px;
+      font-size: 11px;
+      border-radius: 4px;
+    }
+
+    /* Подводная сцена */
+    .ocean {
+      position: relative;
+      width: 100%;
+      height: 245px;
+      min-height: 245px;
+      max-height: 245px;
+      border-bottom: 3px solid var(--ink);
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      background: linear-gradient(180deg, #1697e8 0%, #1d7fd4 58%, #349be3 100%);
+    }
+
+    .scene-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Бейдж текущего ранга в левом верхнем углу воды */
+    .rank-badge {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid var(--ink);
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: bold;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .tap-hint {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid var(--ink);
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: bold;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /* Косатка */
+    .orca-wrap {
+      position: absolute;
+      top: 53%;
+      left: 50%;
+      width: 230px;
+      height: 125px;
+      transform: translate(-50%, -50%);
+      animation: swimBob 3.5s ease-in-out infinite;
+      z-index: 3;
+      pointer-events: none;
+      transition: filter 0.4s ease;
+    }
+
+    .orca-wrap.golden-glow {
+      filter: drop-shadow(0 0 10px rgba(255, 223, 93, 0.85));
+    }
+
+    @keyframes swimBob {
+      0%, 100% {
+        transform: translate(-50%, -50%) translateY(0px);
+      }
+      50% {
+        transform: translate(-50%, -50%) translateY(-6px);
+      }
+    }
+
+    .orca-jump {
+      animation: smoothHop 0.72s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    @keyframes smoothHop {
+      0% {
+        transform: translate(-50%, -50%) translateY(0px);
+      }
+      42% {
+        transform: translate(-50%, -50%) translateY(-34px);
+      }
+      100% {
+        transform: translate(-50%, -50%) translateY(0px);
+      }
+    }
+
+    .effect-item {
+      position: absolute;
+      pointer-events: none;
+      font-size: 16px;
+      animation: floatUp 1.25s ease-out forwards;
+      z-index: 5;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.85); }
+      100% { opacity: 0; transform: translateY(-68px) scale(1.2); }
+    }
+
+    /* Нижняя панель */
+    .panel {
+      position: relative;
+      z-index: 10;
+      background: var(--window);
+      padding: 16px 18px 18px;
+    }
+
+    /* Прогресс-бар до следующей награды */
+    .milestone-bar {
+      background: #e3f2fa;
+      border: 2px solid var(--ink);
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+
+    .milestone-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #ffffff;
+      border: 1.5px solid var(--ink);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    .speech-box {
+      background: #edf7fc;
+      border: 2px solid var(--ink);
+      padding: 13px 14px;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      line-height: 1.5;
+      font-size: 14px;
+      margin-bottom: 13px;
+      transition: background 0.25s ease;
+    }
+
+    .speech-box.reward-unlocked {
+      background: #fff8dc;
+      border-color: var(--ink);
+    }
+
+    .speech-label {
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    .speech-box.reward-unlocked .speech-label {
+      color: #b57c00;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button.action-btn {
+      width: 100%;
+      background: #ffffff;
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 10px 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button.action-btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    button.action-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .stats {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="window">
+    <div class="title-bar">
+      <span>orca_reef.exe</span>
+      <span class="status-pill">DEEP SEA 🌊</span>
+    </div>
+
+    <div class="ocean" id="ocean" onclick="interact('pet', event)">
+      <div class="rank-badge" id="rankBadge">Lvl 1: Mała orka</div>
+      <div class="tap-hint">Kliknij orkę!</div>
+
+      <!-- Подводный фон -->
+      <svg class="scene-bg" viewBox="0 0 420 245" preserveAspectRatio="none">
+        <path d="M 55 155 C 40 120, 62 95, 50 65 C 66 80, 74 115, 68 155 Z" fill="#1369b8" opacity="0.75"/>
+        <path d="M 185 150 C 175 105, 195 75, 188 35 C 208 65, 212 110, 202 150 Z" fill="#1262ad" opacity="0.7"/>
+        <path d="M 320 155 C 308 118, 326 92, 336 68 C 338 98, 334 128, 334 155 Z" fill="#1262ad" opacity="0.72"/>
+        <path d="M 342 155 C 344 120, 358 95, 372 78 C 366 105, 356 130, 354 155 Z" fill="#1369b8" opacity="0.72"/>
+
+        <path d="M 52 165 L 52 105 M 52 125 L 34 108 M 52 118 L 72 98 M 42 116 L 40 94 M 62 108 L 66 88"
+              stroke="#1978c9" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.8"/>
+
+        <path d="M 0 142 Q 70 124 145 140 T 295 135 T 420 145 L 420 245 L 0 245 Z" fill="#0d4f8c"/>
+        <path d="M 0 184 Q 85 168 175 186 T 345 178 T 420 186 L 420 245 L 0 245 Z" fill="#84ccf2"/>
+        <path d="M 0 202 Q 110 190 220 206 T 420 198 L 420 245 L 0 245 Z" fill="#9bd9f7"/>
+
+        <path d="M 48 210 C 32 182, 42 152, 26 128 C 44 142, 52 172, 56 210 Z" fill="#bfe8fc"/>
+        <path d="M 62 210 C 66 178, 82 156, 78 130 C 92 152, 84 182, 74 210 Z" fill="#a7defa"/>
+
+        <path d="M 338 208 C 324 176, 336 146, 322 122 C 340 138, 346 170, 346 208 Z" fill="#bfe8fc"/>
+        <path d="M 354 208 C 356 174, 372 152, 376 126 C 384 152, 372 180, 364 208 Z" fill="#a7defa"/>
+        <path d="M 368 208 C 378 182, 396 164, 404 144 C 402 168, 388 188, 376 208 Z" fill="#bfe8fc"/>
+
+        <path d="M 135 215 L 135 176 M 135 192 L 118 178 M 135 188 L 152 174 M 126 185 L 122 168 M 144 181 L 150 166"
+              stroke="#d7effc" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+
+        <ellipse cx="46" cy="222" rx="28" ry="15" fill="#1575c4"/>
+        <ellipse cx="116" cy="232" rx="34" ry="18" fill="#1b84d6"/>
+        <ellipse cx="164" cy="230" rx="24" ry="14" fill="#1369b8"/>
+        <ellipse cx="332" cy="224" rx="22" ry="12" fill="#1575c4"/>
+        <ellipse cx="372" cy="228" rx="18" ry="10" fill="#1b84d6"/>
+        <ellipse cx="268" cy="226" rx="8" ry="4" fill="#162838"/>
+        <ellipse cx="88" cy="214" rx="6" ry="3.5" fill="#162838"/>
+
+        <polygon points="212,216 216,225 226,226 218,232 221,241 212,236 203,241 206,232 198,226 208,225" fill="#1673bd"/>
+
+        <!-- Стайка бонусных рыбок (открывается на 15 рыбках) -->
+        <g id="bonusSchool" style="display: none;" opacity="0.85">
+          <path d="M 78 58 Q 88 52 96 58 Q 88 64 78 58 M 78 58 L 72 53 L 72 63 Z" fill="#ffd166"/>
+          <path d="M 98 46 Q 106 41 113 46 Q 106 51 98 46 M 98 46 L 93 42 L 93 50 Z" fill="#ffd166"/>
+          <path d="M 310 52 Q 320 46 328 52 Q 320 58 310 52 M 310 52 L 304 47 L 304 57 Z" fill="#ffd166"/>
+        </g>
+
+        <circle cx="96" cy="68" r="5" fill="none" stroke="#d9f1fd" stroke-width="1.6"/>
+        <circle cx="118" cy="106" r="4" fill="none" stroke="#d9f1fd" stroke-width="1.5"/>
+        <circle cx="252" cy="54" r="4.5" fill="none" stroke="#d9f1fd" stroke-width="1.5"/>
+        <circle cx="368" cy="48" r="6" fill="none" stroke="#d9f1fd" stroke-width="1.7"/>
+        <circle cx="312" cy="176" r="4.5" fill="none" stroke="#d9f1fd" stroke-width="1.5"/>
+      </svg>
+
+      <!-- Косатка + открываемые аксессуары -->
+      <div class="orca-wrap" id="orca">
+        <svg viewBox="0 0 270 145" width="100%" height="100%">
+          <!-- Тёмный корпус -->
+          <path d="
+            M 16 64
+            C 8 50, 14 39, 27 41
+            C 39 43, 47 54, 56 62
+            C 76 50, 96 46, 118 45
+            C 114 22, 123 9, 132 8
+            C 140 8, 145 23, 147 45
+            C 176 46, 208 52, 230 64
+            C 243 71, 249 79, 242 86
+            C 234 94, 214 97, 194 98
+            C 162 100, 128 97, 92 89
+            C 74 85, 61 79, 51 73
+            C 41 83, 31 96, 18 96
+            C 8 96, 7 85, 17 76
+            C 21 72, 24 69, 26 67
+            C 22 66, 19 65, 16 64 Z"
+            fill="#0e1621"
+          />
+
+          <!-- Светлое седло -->
+          <path d="
+            M 105 51
+            C 113 46, 121 46, 126 52
+            C 118 56, 110 56, 105 51 Z"
+            fill="#d6eefc"
+          />
+
+          <!-- Белое пятно у глаза -->
+          <path d="
+            M 195 62
+            C 203 58, 212 59, 215 65
+            C 210 70, 200 70, 195 62 Z"
+            fill="#f5fbff"
+          />
+
+          <!-- Белое брюшко -->
+          <path d="
+            M 68 80
+            C 85 85, 107 90, 136 92
+            C 170 94, 209 91, 236 83
+            C 226 91, 202 95, 175 95
+            C 147 95, 125 91, 107 89
+            C 93 91, 81 91, 73 88
+            C 79 86, 87 85, 93 84
+            C 83 82, 74 81, 68 80 Z"
+            fill="#f5fbff"
+          />
+
+          <!-- Грудной плавник -->
+          <path d="
+            M 150 79
+            C 140 103, 155 117, 172 113
+            C 180 110, 181 94, 173 81 Z"
+            fill="#0e1621"
+          />
+
+          <!-- Глаз -->
+          <circle cx="218" cy="69" r="2.2" fill="#0b1017"/>
+          <circle cx="218.6" cy="68.4" r="0.7" fill="#ffffff"/>
+
+          <!-- Лёгкая линия рта -->
+          <path d="M 215 77 Q 227 79 238 75" fill="none" stroke="#2c3e50" stroke-width="1.4" stroke-linecap="round"/>
+
+          <!-- Награда за 5 рыбок: сердечко над головой -->
+          <g id="accHeart" style="display: none;">
+            <path d="M 215 39 C 215 35, 209 35, 209 39 C 209 43, 215 47, 215 47 C 215 47, 221 43, 221 39 C 221 35, 215 35, 215 39 Z" fill="#ff5d8f" stroke="#12263a" stroke-width="1.2"/>
+          </g>
+
+          <!-- Награда за 10 рыбок: крутые очки -->
+          <g id="accGlasses" style="display: none;">
+            <rect x="211" y="65" width="13" height="7" rx="1.5" fill="#111" stroke="#ffd166" stroke-width="1.2"/>
+            <line x1="204" y1="67" x2="211" y2="68" stroke="#ffd166" stroke-width="1.4"/>
+          </g>
+
+          <!-- Награда за 25 рыбок: золотая корона -->
+          <g id="accCrown" style="display: none;">
+            <polygon points="196,52 199,41 205,47 211,39 216,48 223,42 224,54" fill="#ffd166" stroke="#12263a" stroke-width="1.4" stroke-linejoin="round"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="panel">
+      <!-- Прогресс до следующей награды -->
+      <div class="milestone-bar">
+        <div class="milestone-top">
+          <span id="nextGoalLabel">Następny bonus: 5 rybek 🐟</span>
+          <span id="goalFraction">0 / 5</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <div class="speech-box" id="speechBox">
+        <div class="speech-label" id="msgTag">wiadomość z głębin</div>
+        <div id="msgText">Hej Adaś! Nakarm orkę rybkami, żeby odblokować ukryte bonusy i wiadomości od Poliny 🐋</div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="action-btn primary" onclick="interact('fish')">Rzuć rybkę 🐟</button>
+        <button type="button" class="action-btn" onclick="interact('fact')">Fakt o orkach 🌊</button>
+      </div>
+
+      <div class="stats">
+        <span id="fishCount">Rybki: 0</span>
+        <span id="petCount">Głaskania: 0</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const petMessages = [
+      "Plusk! Orka bardzo się cieszy, że wpadłeś. Miłego dnia, Adaś! ❤️",
+      "Polina przesyła Ci ocean spokoju i dobrej energii na resztę dnia ✨",
+      "Orka podskoczyła nad rafą specjalnie dla Ciebie. Uśmiechnij się! 😊",
+      "Małe przypomnienie z głębin: jesteś super i dobrze sobie radzisz 🐾"
+    ];
+
+    const fishMessages = [
+      "Mniam! Dziękuję za rybkę! W zamian życzę Ci super spokojnego wieczoru 🐟💙",
+      "Złapana w locie! Orka oficjalnie wpisuje Cię na listę swoich ulubionych ludzi ✨",
+      "Najlepsza rybka dzisiaj! Masz +100 do dobrego humoru 🌊",
+      "Orka najedzona i spokojna — dokładnie tak, jak miło się robi, gdy piszesz ❤️"
+    ];
+
+    const orcaFacts = [
+      "Orki mają swoje własne „dialekty” — każda rodzina komunikuje się trochę inaczej 🐋",
+      "Orki to niezwykle zżyte zwierzęta społeczne i często trzymają się tych samych grup latami 💙",
+      "Mimo nazwy „killer whale”, orki są bardzo ciekawskie, inteligentne i uwielbiają się bawić 🌊",
+      "Orki potrafią spać jedną półkulą mózgu naraz, żeby cały czas kontrolować oddech i otoczenie 😴"
+    ];
+
+    // Награды за количество рыбок
+    const milestones = [
+      {
+        fish: 5,
+        rank: "Lvl 2: Przyjaciel orki ❤️",
+        title: "🎉 BONUS ZA 5 RYBEK!",
+        message: "Odblokowałeś serduszko dla orki! Polina mówi, że jesteś kochany i przesyła dużego buziaka ❤️",
+        unlock: () => {
+          document.getElementById("accHeart").style.display = "block";
+        }
+      },
+      {
+        fish: 10,
+        rank: "Lvl 3: Cool Orka 😎",
+        title: "😎 BONUS ZA 10 RYBEK!",
+        message: "10 rybek! Orka dostała okulary przeciwsłoneczne — bo z Tobą każdy dzień jest słoneczny ✨",
+        unlock: () => {
+          document.getElementById("accGlasses").style.display = "block";
+        }
+      },
+      {
+        fish: 15,
+        rank: "Lvl 4: Władca rafy 🐠",
+        title: "🐠 BONUS ZA 15 RYBEK!",
+        message: "15 rybek! Przypłynęła złota ławica przyjaciół. Oficjalnie: masz cierpliwość na medal (i na orkę) 💙",
+        unlock: () => {
+          document.getElementById("bonusSchool").style.display = "block";
+        }
+      },
+      {
+        fish: 25,
+        rank: "Lvl 5: Król Oceanu 👑",
+        title: "👑 BONUS ZA 25 RYBEK!",
+        message: "25 rybek!! Orka dostała złotą koronę, a Ty masz u Poliny talon na przytulasa i coś pysznego 👑❤️",
+        unlock: () => {
+          document.getElementById("accCrown").style.display = "block";
+        }
+      },
+      {
+        fish: 40,
+        rank: "MAX: Legenda Głębin ✨",
+        title: "✨ SEKRETNY FINAŁ ZA 40 RYBEK!",
+        message: "40 rybek! Złota aura odblokowana. Dzięki, że jesteś, Adaś — jesteś moim ulubionym człowiekiem na całym świecie 🐋💛",
+        unlock: () => {
+          document.getElementById("orca").classList.add("golden-glow");
+        }
+      }
+    ];
+
+    let fish = 0;
+    let pets = 0;
+
+    function updateProgressUI() {
+      const next = milestones.find(m => fish < m.fish);
+      const goalLabel = document.getElementById("nextGoalLabel");
+      const fraction = document.getElementById("goalFraction");
+      const fill = document.getElementById("progressFill");
+
+      if (next) {
+        const prevTarget = milestones[milestones.indexOf(next) - 1]?.fish || 0;
+        const pct = Math.min(100, Math.round(((fish - prevTarget) / (next.fish - prevTarget)) * 100));
+        goalLabel.textContent = `Następny bonus: ${next.fish} rybek 🎁`;
+        fraction.textContent = `${fish} / ${next.fish}`;
+        fill.style.width = pct + "%";
+      } else {
+        goalLabel.textContent = "Wszystkie bonusy odblokowane! 🏆";
+        fraction.textContent = `${fish} rybek`;
+        fill.style.width = "100%";
+        fill.style.background = "#f5b700";
+      }
+    }
+
+    function spawnEffects(symbols, e, count = 6) {
+      const ocean = document.getElementById("ocean");
+      const rect = ocean.getBoundingClientRect();
+      const baseX = e ? e.clientX - rect.left : rect.width / 2;
+      const baseY = e ? e.clientY - rect.top : rect.height / 2;
+
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement("div");
+        el.className = "effect-item";
+        el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+        el.style.left = (baseX + (Math.random() - 0.5) * 110) + "px";
+        el.style.top = (baseY + (Math.random() - 0.5) * 50) + "px";
+        ocean.appendChild(el);
+        setTimeout(() => el.remove(), 1250);
+      }
+    }
+
+    function jumpOrca() {
+      const orca = document.getElementById("orca");
+      orca.classList.remove("orca-jump");
+      void orca.offsetWidth;
+      orca.classList.add("orca-jump");
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function interact(type, e) {
+      jumpOrca();
+      const box = document.getElementById("speechBox");
+      const tag = document.getElementById("msgTag");
+      const text = document.getElementById("msgText");
+
+      box.classList.remove("reward-unlocked");
+
+      if (type === "fish") {
+        fish++;
+        document.getElementById("fishCount").textContent = "Rybki: " + fish;
+        updateProgressUI();
+
+        const reached = milestones.find(m => m.fish === fish);
+        if (reached) {
+          reached.unlock();
+          document.getElementById("rankBadge").textContent = reached.rank;
+          box.classList.add("reward-unlocked");
+          tag.textContent = reached.title;
+          text.textContent = reached.message;
+          spawnEffects(["🎉", "👑", "❤️", "✨", "🐟"], e, 12);
+        } else {
+          tag.textContent = "karmienie orki 🐟";
+          text.textContent = pickRandom(fishMessages);
+          spawnEffects(["🐟", "🫧", "💙", "✨"], e);
+        }
+      } else if (type === "fact") {
+        tag.textContent = "ciekawostka 🌊";
+        text.textContent = pickRandom(orcaFacts);
+        spawnEffects(["🫧", "🌊", "🐋"], e);
+      } else {
+        pets++;
+        document.getElementById("petCount").textContent = "Głaskania: " + pets;
+        tag.textContent = "wiadomość dla Ciebie ❤️";
+        text.textContent = pickRandom(petMessages);
+        spawnEffects(["❤️", "🫧", "✨", "🌊"], e);
+      }
+    }
+
+    updateProgressUI();
+  </script>
+</body>
+</html>
